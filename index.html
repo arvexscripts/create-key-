@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SISTEMA DE ACESSO - TERMINAL</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-green: #00ff88;
+            --bg-black: #000000;
+            --glow-shadow: 0 0 10px rgba(0, 255, 136, 0.7), 0 0 20px rgba(0, 255, 136, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-black);
+            color: var(--neon-green);
+            font-family: 'Roboto Mono', 'Courier New', monospace;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* Efeito de Scanline (Linhas de monitor antigo) */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 10;
+            background-size: 100% 4px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* Container do Console/Loader */
+        #terminal-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-black);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            padding: 40px;
+            z-index: 100;
+            font-size: 1.2rem;
+            line-height: 1.6;
+        }
+
+        .command-line {
+            margin-bottom: 5px;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 20px;
+            background: var(--neon-green);
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Interface Principal */
+        #main-content {
+            display: none;
+            opacity: 0;
+            transition: opacity 1s ease-in;
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+            padding: 20px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            margin-bottom: 40px;
+            text-shadow: var(--glow-shadow);
+            letter-spacing: 2px;
+        }
+
+        .key-box {
+            border: 2px solid var(--neon-green);
+            padding: 30px;
+            border-radius: 5px;
+            box-shadow: inset 0 0 15px rgba(0, 255, 136, 0.2), var(--glow-shadow);
+            background: rgba(0, 255, 136, 0.05);
+        }
+
+        .label {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            opacity: 0.8;
+        }
+
+        #current-key {
+            font-size: 3.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            display: block;
+            text-shadow: var(--glow-shadow);
+        }
+
+        .btn-copy {
+            background: transparent;
+            border: 1px solid var(--neon-green);
+            color: var(--neon-green);
+            padding: 12px 25px;
+            font-family: 'Roboto Mono', monospace;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            margin-top: 20px;
+        }
+
+        .btn-copy:hover {
+            background: var(--neon-green);
+            color: var(--bg-black);
+            box-shadow: var(--glow-shadow);
+        }
+
+        .btn-copy:active {
+            transform: scale(0.95);
+        }
+
+        .footer-info {
+            margin-top: 30px;
+            font-size: 0.7rem;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="terminal-loader">
+        <div id="console-output"></div>
+        <div class="command-line">> <span class="cursor"></span></div>
+    </div>
+
+    <div id="main-content">
+        <header>
+            <h1>🔒 SISTEMA DE ACESSO</h1>
+        </header>
+
+        <main class="key-box">
+            <div class="label">Chave de Segurança do Dia</div>
+            <span id="current-key">000000</span>
+            <button class="btn-copy" id="btnCopy" onclick="copyKey()">Copiar Chave</button>
+        </main>
+
+        <footer class="footer-info">
+            PROTOCOLO DE CRIPTOGRAFIA ATIVO - ACESSO AUTORIZADO
+        </footer>
+    </div>
+
+    <script>
+        // 1. Banco de dados de chaves (31 chaves aleatórias de 6 dígitos)
+        const dailyKeys = {
+            1: "482910", 2: "771203", 3: "109284", 4: "552019", 5: "338471",
+            6: "902182", 7: "112233", 8: "674920", 9: "883741", 10: "229104",
+            11: "506912", 12: "334118", 13: "716253", 14: "882910", 15: "405921",
+            16: "123987", 17: "665012", 18: "992103", 19: "228374", 20: "551029",
+            21: "330041", 22: "774812", 23: "119283", 24: "664019", 25: "882731",
+            26: "441029", 27: "901122", 28: "553841", 29: "102938", 30: "772211",
+            31: "665544"
+        };
+
+        // 2. Comandos do Loader
+        const commands = [
+            "Buscando servidor mestre...",
+            "Estabelecendo conexão via SSH...",
+            "Autenticando módulos de segurança...",
+            "Verificando integridade do kernel...",
+            "Injetando chaves diárias...",
+            "Acesso concedido. Bem-vindo, Operador."
+        ];
+
+        const consoleOutput = document.getElementById('console-output');
+        const loader = document.getElementById('terminal-loader');
+        const mainContent = document.getElementById('main-content');
+
+        // Função para simular digitação do console
+        let cmdIndex = 0;
+        function runLoader() {
+            if (cmdIndex < commands.length) {
+                const line = document.createElement('div');
+                line.className = 'command-line';
+                line.innerHTML = `> ${commands[cmdIndex]}`;
+                consoleOutput.appendChild(line);
+                cmdIndex++;
+                setTimeout(runLoader, 400); // Velocidade de cada linha
+            }
+        }
+
+        // 3. Inicialização e Troca de Tela
+        window.onload = () => {
+            runLoader();
+
+            // Após 3 segundos, transição para o conteúdo principal
+            setTimeout(() => {
+                loader.style.display = 'none';
+                mainContent.style.display = 'block';
+                setTimeout(() => {
+                    mainContent.style.opacity = '1';
+                }, 50);
+                
+                showDailyKey();
+            }, 3000);
+        };
+
+        // 4. Lógica da Chave Diária
+        function showDailyKey() {
+            const today = new Date().getDate(); // Pega o dia (1-31)
+            const key = dailyKeys[today];
+            document.getElementById('current-key').innerText = key;
+        }
+
+        // 5. Função Copiar
+        function copyKey() {
+            const keyText = document.getElementById('current-key').innerText;
+            const btn = document.getElementById('btnCopy');
+
+            navigator.clipboard.writeText(keyText).then(() => {
+                const originalText = btn.innerText;
+                btn.innerText = "COPIADO!";
+                btn.style.background = "var(--neon-green)";
+                btn.style.color = "var(--bg-black)";
+
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.style.background = "transparent";
+                    btn.style.color = "var(--neon-green)";
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
+
