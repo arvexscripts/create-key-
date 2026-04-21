@@ -3,20 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SISTEMA ARVES - ACESSO</title>
+    <title>SISTEMA ARVEX - ACESSO</title>
     <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
         :root {
             --neon-green: #00ff88;
-            --bg-black: #000000;
-            --glow-shadow: 0 0 15px rgba(0, 255, 136, 0.6);
+            --bg-black: #050505;
+            --glass-bg: rgba(15, 15, 15, 0.85);
+            --glow: 0 0 15px rgba(0, 255, 136, 0.4);
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
             background-color: var(--bg-black);
-            color: var(--neon-green);
+            color: white;
             font-family: 'Roboto Mono', monospace;
             height: 100vh;
             display: flex;
@@ -25,18 +26,14 @@
             overflow: hidden;
         }
 
-        /* Scanline effect */
-        body::after {
-            content: "";
-            position: absolute;
-            top: 0; left: 0; width: 100%; height: 100%;
-            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), 
-                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
-            background-size: 100% 3px, 2px 100%;
-            pointer-events: none;
-            z-index: 10;
+        /* Fundo de Partículas */
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            z-index: -1;
         }
 
+        /* Loader estilo Terminal */
         #terminal-loader {
             position: fixed;
             width: 100%; height: 100%;
@@ -45,81 +42,87 @@
             z-index: 100;
             display: flex;
             flex-direction: column;
+            color: var(--neon-green);
         }
 
-        .cmd { margin-bottom: 8px; font-size: 1.1rem; }
-        
+        .cmd { margin-bottom: 8px; font-size: 1rem; }
         .cursor {
             display: inline-block;
             width: 8px; height: 18px;
             background: var(--neon-green);
             animation: blink 0.8s infinite;
         }
-
         @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 
+        /* Card Central Glassmorphism */
         #main-content {
             display: none;
             opacity: 0;
-            transition: opacity 0.8s;
-            text-align: center;
-            z-index: 5;
+            transition: opacity 1s;
             width: 90%;
             max-width: 450px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            border-radius: 25px; /* Bordas arredondadas */
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5), var(--glow);
         }
 
         .header-title {
-            font-size: 1.5rem;
-            margin-bottom: 30px;
-            text-shadow: var(--glow-shadow);
-            border-bottom: 1px solid var(--neon-green);
-            padding-bottom: 10px;
+            color: var(--neon-green);
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
         }
 
-        .key-container {
-            background: rgba(0, 255, 136, 0.03);
-            border: 1px solid var(--neon-green);
-            padding: 40px 20px;
-            box-shadow: inset 0 0 20px rgba(0, 255, 136, 0.1), var(--glow-shadow);
-            border-radius: 4px;
+        .key-box {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 15px;
+            padding: 20px;
+            margin: 25px 0;
+            border: 1px dashed var(--neon-green);
         }
-
-        .label { font-size: 0.8rem; margin-bottom: 15px; letter-spacing: 3px; }
 
         #key-display {
-            font-size: 2.2rem;
-            font-weight: bold;
-            display: block;
-            margin: 20px 0;
+            font-size: 1.4rem;
+            color: white;
             word-break: break-all;
-            text-shadow: var(--glow-shadow);
+            display: block;
+            margin-bottom: 15px;
+            text-shadow: 0 0 8px rgba(255,255,255,0.3);
         }
 
         .btn-action {
-            background: transparent;
-            border: 1px solid var(--neon-green);
-            color: var(--neon-green);
+            background: var(--neon-green);
+            color: black;
+            border: none;
             padding: 15px 30px;
+            border-radius: 12px;
             font-family: inherit;
+            font-weight: bold;
             cursor: pointer;
             transition: 0.3s;
-            font-weight: bold;
+            width: 100%;
         }
 
         .btn-action:hover {
-            background: var(--neon-green);
-            color: black;
-            box-shadow: var(--glow-shadow);
+            transform: scale(1.02);
+            box-shadow: 0 0 20px var(--neon-green);
         }
 
-        .status-footer {
-            margin-top: 40px;
-            font-size: 0.6rem;
-            opacity: 0.4;
+        .footer-info {
+            font-size: 0.7rem;
+            color: #666;
+            margin-top: 20px;
         }
     </style>
 </head>
 <body>
+
+    <canvas id="bg-canvas"></canvas>
 
     <div id="terminal-loader">
         <div id="logs"></div>
@@ -127,80 +130,104 @@
     </div>
 
     <div id="main-content">
-        <div class="header-title">🔒 SISTEMA DE ACESSO ARVES</div>
+        <div class="header-title">Arvex Protocol</div>
+        <p style="font-size: 0.8rem; color: #aaa;">Sessão segura estabelecida.</p>
         
-        <div class="key-container">
-            <div class="label">CREDÊNCIAIS GERADAS:</div>
-            <span id="key-display">ARVES_000000</span>
+        <div class="key-box">
+            <span id="key-display">GERANDO...</span>
             <button class="btn-action" id="copyBtn" onclick="copyToClipboard()">COPIAR ACESSO</button>
         </div>
 
-        <div class="status-footer">
-            ENCRYPTION LEVEL: HIGH | NODE: BR-04 | SYSTEM: ONLINE
+        <div class="footer-info">
+            ENCRYPTION: AES-256 | STATUS: VERIFIED
         </div>
     </div>
 
     <script>
-        const logsContainer = document.getElementById('logs');
-        const loader = document.getElementById('terminal-loader');
-        const main = document.getElementById('main-content');
+        // 1. Partículas (Bolinhas)
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        resize();
 
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2;
+                this.speedX = Math.random() * 0.5 - 0.25;
+                this.speedY = Math.random() * 0.5 - 0.25;
+            }
+            update() {
+                this.x += this.speedX; this.y += this.speedY;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.y > canvas.height) this.y = 0;
+            }
+            draw() {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        for(let i=0; i<80; i++) particles.push(new Particle());
+        function animate() {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            particles.forEach(p => { p.update(); p.draw(); });
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // 2. Loader e Transição
+        const logsContainer = document.getElementById('logs');
         const logMessages = [
-            "Initializing ARVES Protocol...",
-            "Loading encryption modules...",
-            "Connecting to secure node: 127.0.0.1",
-            "Bypassing firewall...",
-            "Generating daily hashes...",
-            "Access Authorized."
+            "Connecting to Arvex Cloud...",
+            "Decrypting handshake...",
+            "Authenticating credentials...",
+            "Access Granted."
         ];
 
-        // Digitação do terminal
         let logIdx = 0;
         function printLogs() {
             if (logIdx < logMessages.length) {
-                const p = document.createElement('div');
-                p.className = 'cmd';
-                p.innerHTML = `> ${logMessages[logIdx]}`;
-                logsContainer.appendChild(p);
+                const div = document.createElement('div');
+                div.className = 'cmd';
+                div.innerHTML = `> ${logMessages[logIdx]}`;
+                logsContainer.appendChild(div);
                 logIdx++;
-                setTimeout(printLogs, 350);
+                setTimeout(printLogs, 400);
             }
         }
 
-        // Gerador de Chave com ARVES_
-        function generateArvesKey() {
-            const date = new Date();
-            // Lógica para variar a cada dia: (dia * mês * ano) 
-            // Isso garante que todo dia a chave seja diferente de ontem.
-            const seed = date.getDate() * (date.getMonth() + 1) * date.getFullYear();
-            
-            // Geramos 6 números baseados na "seed" do dia
-            const part1 = (seed % 1000).toString().padStart(3, '0');
-            const part2 = ((seed * 7) % 1000).toString().padStart(3, '0');
-            
-            return `ARVES_${part1}${part2}`;
+        // 3. Gerador de Chave ARVEX_XXXXXXXXXXX
+        function generateArvexKey() {
+            const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+            let key = "ARVEX_";
+            for (let i = 0; i < 11; i++) {
+                key += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return key;
         }
 
         window.onload = () => {
             printLogs();
-            
             setTimeout(() => {
+                const loader = document.getElementById('terminal-loader');
+                const main = document.getElementById('main-content');
                 loader.style.opacity = '0';
                 setTimeout(() => {
                     loader.style.display = 'none';
                     main.style.display = 'block';
                     setTimeout(() => main.style.opacity = '1', 50);
+                    document.getElementById('key-display').innerText = generateArvexKey();
                 }, 500);
-                
-                document.getElementById('key-display').innerText = generateArvesKey();
-            }, 3000);
+            }, 2500);
         };
 
         function copyToClipboard() {
             const text = document.getElementById('key-display').innerText;
-            const btn = document.getElementById('copyBtn');
-            
             navigator.clipboard.writeText(text).then(() => {
+                const btn = document.getElementById('copyBtn');
                 btn.innerText = "COPIADO!";
                 setTimeout(() => btn.innerText = "COPIAR ACESSO", 2000);
             });
@@ -208,4 +235,3 @@
     </script>
 </body>
 </html>
-
